@@ -1,6 +1,7 @@
 import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
+import projectScenario from "./data/project-scenario.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
 
 const id = z
@@ -72,6 +73,8 @@ const personSchema = profileSchema.extend({
   cv: text,
   exampleScore: z.number().int().min(0).max(100),
   exampleSummary: text,
+  /** Fictional applicants for the comparison screen; never offered as a persona to enter. */
+  scenarioOnly: z.boolean().optional(),
 });
 export const stages = [
   "submitted",
@@ -104,6 +107,20 @@ export const nextStages: Record<Stage, Stage[]> = {
   withdrawn: [],
   hired: [],
 };
+/** One project described by the candidate; `confidential` only switches the form hints. */
+export const projectSchema = z.object({
+  part: text.min(1),
+  worked: text.min(1),
+  improved: text.min(1),
+  confidential: z.boolean(),
+});
+const projectDraftSchema = z.object({
+  part: text,
+  worked: text,
+  improved: text,
+  confidential: z.boolean(),
+});
+export type Project = z.infer<typeof projectDraftSchema>;
 const applicationSchema = z.object({
   id,
   candidateId: id,
@@ -117,6 +134,10 @@ const applicationSchema = z.object({
   generatedAnswer: text,
   score: z.number().int().min(0).max(100),
   summary: text,
+  /** Absent: sent before this step existed. Null: the candidate skipped it. */
+  project: projectSchema.nullable().optional(),
+  /** Set by hand by the DoRoboty.ai team during the pilot, never computed. */
+  projectEvidence: z.enum(["specific", "vague"]).optional(),
   stage: z.enum(stages),
   events: z
     .array(z.object({ stage: z.enum(stages), at: z.iso.datetime(), note: text }))
@@ -129,6 +150,7 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
+  project: projectDraftSchema.optional(),
 });
 export const stateSchema = z
   .object({
@@ -201,16 +223,25 @@ export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
   | { type: "toggle_saved"; jobId: string }
-  | { type: "draft"; jobId: string; notes: string; generated: string; answer: string }
+  | {
+      type: "draft";
+      jobId: string;
+      notes: string;
+      generated: string;
+      answer: string;
+      project?: Project;
+    }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
       answer: string;
+      project?: Project | null;
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
+  | { type: "invite"; applicationId: string }
   | { type: "withdraw"; applicationId: string }
   | { type: "publish"; job: z.infer<typeof jobSchema> }
   | { type: "company"; name: string; description: string };
@@ -244,6 +275,48 @@ export function initialState(): State {
     stage: "submitted",
     events: [{ stage: "submitted", at: "2026-11-02T09:00:00.000Z", note: "" }],
   });
+  const projectJob = state.jobs.find((x) => x.slug === projectScenario.jobSlug)!;
+  for (const {
+    id,
+    name,
+    score,
+    summary,
+    cv,
+    answer,
+    at,
+    ...project
+  } of projectScenario.candidates) {
+    state.people.push({
+      id,
+      role: "candidate",
+      name,
+      headline: "Zmyślona osoba do porównania projektów",
+      bio: "",
+      location: "Polska",
+      cv,
+      exampleScore: score,
+      exampleSummary: summary,
+      scenarioOnly: true,
+    });
+    state.applications.push({
+      id: `application-${id}`,
+      candidateId: id,
+      jobId: projectJob.id,
+      companyId: projectJob.companyId,
+      jobTitle: projectJob.title,
+      candidateName: name,
+      cv,
+      answer,
+      sourceNotes: "",
+      generatedAnswer: "",
+      score,
+      summary,
+      project: project.project,
+      projectEvidence: project.evidence as Application["projectEvidence"],
+      stage: "submitted",
+      events: [{ stage: "submitted", at, note: "" }],
+    });
+  }
   return stateSchema.parse(state);
 }
 export function publishedJobs(state: State): JobWithCompany[] {
@@ -312,6 +385,7 @@ export function transition(
         generatedAnswer: action.generated,
         score: p.exampleScore,
         summary: p.exampleSummary,
+        project: action.project,
         stage: "submitted",
         events: [{ stage: "submitted", at: now, note: "" }],
       }),
@@ -335,6 +409,20 @@ export function transition(
     }
     application.stage = stage;
     application.events.push({ stage, at: now, note: action.type === "stage" ? action.note : "" });
+  } else if (action.type === "invite") {
+    const p = employer();
+    const application = s.applications.find((x) => x.id === action.applicationId);
+    if (!application) return fail("Nie znaleziono aplikacji.");
+    if (
+      application.companyId !== p.companyId ||
+      !["submitted", "reviewed"].includes(application.stage)
+    )
+      fail("Ta zmiana etapu nie jest dostępna.");
+    // One click still records the review, so the history stays complete.
+    if (application.stage === "submitted")
+      application.events.push({ stage: "reviewed", at: now, note: "" });
+    application.events.push({ stage: "interview_invited", at: now, note: "" });
+    application.stage = "interview_invited";
   } else if (action.type === "publish") {
     const p = employer();
     const job = jobSchema.parse(action.job);

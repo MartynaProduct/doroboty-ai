@@ -7,6 +7,10 @@ async function choose(page: Page, name: string) {
   await page.goto("/#/auth/sign-in");
   await page.getByRole("button", { name: `Wejdź jako ${name}`, exact: true }).click();
 }
+async function sendWithoutProject(page: Page) {
+  await page.getByRole("button", { name: "Dalej", exact: true }).click();
+  await page.getByRole("button", { name: "Pomiń i wyślij aplikację", exact: true }).click();
+}
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
@@ -16,7 +20,7 @@ async function application(page: Page) {
       "Zaprojektowałam proces automatyzacji i przeprowadziłam badania użytkowników. Wynik: krótszy czas obsługi zgłoszeń o 30%.",
     );
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await sendWithoutProject(page);
 }
 
 for (const [name, filename] of [
@@ -66,7 +70,7 @@ for (const [name, filename] of [
       .getByLabel("Dlaczego pasujesz do tej roli?")
       .fill("Mam doświadczenie w rozwoju produktów i automatyzacji obsługi zgłoszeń.");
     await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+    await sendWithoutProject(page);
     await page.getByRole("link", { name: "AI Operations Specialist", exact: true }).click();
     await page.getByRole("tab", { name: "CV", exact: true }).click();
     await expect(downloadLink).toHaveAttribute("href", href!);
@@ -132,7 +136,7 @@ test("published job → saved offer/draft → submitted application → employer
   await page.reload();
   await expect(answer).toHaveValue(draftAnswer);
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await sendWithoutProject(page);
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
   await page.reload();
   await page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }).click();
@@ -320,24 +324,24 @@ test("application submission explains short answers and missing approval without
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
   const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
-  const send = page.getByRole("button", { name: "Wyślij aplikację", exact: true });
+  const next = page.getByRole("button", { name: "Dalej", exact: true });
   await answer.fill("krótka odpowiedź");
   await page.getByRole("checkbox").check();
-  await expect(send).toBeEnabled();
-  await send.click();
+  await expect(next).toBeEnabled();
+  await next.click();
   await expect(page.getByRole("alert")).toContainText("Odpowiedź jest za krótka");
   await expect(answer).toBeFocused();
   await expect(answer).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(answer).toHaveValue("krótka odpowiedź");
   await answer.fill("Moje doświadczenie pasuje do odpowiedzialności opisanej w tej ofercie.");
-  await send.click();
+  await next.click();
   await expect(page.getByRole("alert")).toHaveText(
     "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
   );
   await expect(page.getByRole("checkbox")).toBeFocused();
   await page.getByRole("checkbox").check();
-  await send.click();
+  await sendWithoutProject(page);
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
 });
 
@@ -392,7 +396,7 @@ for (const width of [1440, 375]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Wyślij aplikację", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Dalej", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     const editedAnswer = "Moja poprawiona odpowiedź opisuje doświadczenie potrzebne w tej roli.";
@@ -421,6 +425,9 @@ for (const width of [1440, 375]) {
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: /^Opisz jeden projekt/ })).toBeFocused();
+    await page.getByRole("button", { name: "Pomiń i wyślij aplikację", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
     expect(
@@ -847,7 +854,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.goto("/#/aplikuj/ai-product-manager");
     const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
     await answer.fill("krótko");
-    await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+    await page.getByRole("button", { name: "Dalej", exact: true }).click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Odpowiedź jest za krótka" }),
     ).toContainText("Odpowiedź jest za krótka");
@@ -860,9 +867,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByRole("checkbox").check();
     await page.clock.install({ time: new Date("2026-11-03T10:00:00Z") });
     await page.clock.pauseAt(new Date("2026-11-03T10:00:01Z"));
-    await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+    await sendWithoutProject(page);
     await expect(page.getByRole("button", { name: "Wysłano!", exact: true })).toBeDisabled();
-    await expect(answer).toBeDisabled();
+    await expect(page.getByLabel("Moja część pracy", { exact: true })).toBeDisabled();
     if (reducedMotion === "no-preference") {
       await expect(page.locator(".confetti-burst")).toHaveAttribute("aria-hidden", "true");
       expect(
@@ -994,4 +1001,107 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
+});
+
+test("candidate describes one project and the employer reads it in the comparison", async ({
+  page,
+}) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/staff-ai-engineer");
+  await page
+    .getByLabel("Dlaczego pasujesz do tej roli?")
+    .fill("Prowadziłam wdrożenie asystenta do zgłoszeń razem z zespołem technicznym.");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Dalej", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /^Opisz jeden projekt/ })).toBeFocused();
+  await expect(page.locator("form")).not.toContainText("Nie dodawaj wartości bezwzględnych.");
+  await page.getByRole("checkbox", { name: "Nie mogę pokazać danych klienta" }).check();
+  await expect(page.locator("form")).toContainText("Nie dodawaj wartości bezwzględnych.");
+  await page.getByRole("button", { name: "Dalej", exact: true }).click();
+  await expect(page.getByLabel("Moja część pracy", { exact: true })).toBeFocused();
+  await page.getByLabel("Moja część pracy", { exact: true }).fill("Badania i testy jakości.");
+  await page.getByLabel("Skąd wiem, że działało", { exact: true }).fill("Czas krótszy o 30%.");
+  await page.getByLabel("Co poprawiłem/-am po drodze", { exact: true }).fill("Prostsze pytania.");
+  let accessibility = await new AxeBuilder({ page }).include(".application-page").analyze();
+  expect(accessibility.violations).toEqual([]);
+  // The draft keeps the project and going back does not lose it.
+  await page.getByRole("button", { name: "Wróć do etapu CV", exact: true }).click();
+  await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
+  await page.reload();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Dalej", exact: true }).click();
+  await expect(page.getByLabel("Skąd wiem, że działało", { exact: true })).toHaveValue(
+    "Czas krótszy o 30%.",
+  );
+  await page.getByRole("button", { name: "Dalej", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Podgląd projektu" })).toContainText(
+    "Badania i testy jakości.",
+  );
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await page.getByRole("link", { name: "Staff AI Engineer", exact: true }).click();
+  await page.getByRole("tab", { name: "Mój projekt", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Mój projekt" })).toContainText(
+    "Prostsze pytania.",
+  );
+  await choose(page, "Tomasz Zieliński");
+  await page.getByRole("link", { name: "Kandydaci", exact: true }).click();
+  await page.getByRole("link", { name: "Porównaj projekty", exact: true }).click();
+  await expect(page.getByRole("columnheader")).toHaveCount(9);
+  await expect(page.getByRole("table")).toContainText("Czas krótszy o 30%.");
+  await expect(page.getByRole("table")).toContainText("czeka na etykietę");
+  accessibility = await new AxeBuilder({ page }).include("main").analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("employer filters the comparison, then invites and rejects from it", async ({ page }) => {
+  await choose(page, "Tomasz Zieliński");
+  await page.goto("/#/app/kandydaci/porownaj");
+  const columns = page.getByRole("columnheader");
+  await expect(columns).toHaveCount(8);
+  await expect(columns.nth(1)).toContainText("Kandydat B");
+  await expect(columns.nth(1)).toContainText("Match Score: 91%");
+  await expect(page.getByRole("table")).toContainText("kandydat pominął sekcję");
+  await page.getByRole("checkbox").check();
+  await expect(columns).toHaveCount(4);
+  await page.getByRole("checkbox").uncheck();
+  await page.getByRole("button", { name: "Zaproś na rozmowę: Kandydat A", exact: true }).click();
+  await expect(page.locator('[data-status="application-scenario-a"]')).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText("Kandydat A: Zaproszenie na rozmowę.");
+  await page.getByRole("button", { name: "Odrzuć: Kandydat F", exact: true }).click();
+  await page.reload();
+  await expect(page.locator('[data-status="application-scenario-a"]')).toHaveText(
+    "Zaproszenie na rozmowę",
+  );
+  await expect(page.locator('[data-status="application-scenario-f"]')).toHaveText(
+    "Proces zakończony",
+  );
+  for (const width of [1440, 768, 375, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await page.goto("/#/auth/sign-in?audience=candidate");
+  await expect(page.getByRole("heading", { name: "Anna Kowalska" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kandydat A" })).toHaveCount(0);
+});
+test("unexpected render error shows a recovery screen and keeps saved data", async ({ page }) => {
+  await choose(page, "Tomasz Zieliński");
+  await expect(page).toHaveURL(/#\/app\/oferty$/);
+  const saved = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
+  // The comparison sorts while rendering, so this breaks the page without a hook in product code.
+  await page.evaluate(() => {
+    String.prototype.localeCompare = () => {
+      throw new Error("Controlled test error");
+    };
+    window.location.hash = "/app/kandydaci/porownaj";
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "Coś poszło nie tak" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(saved);
+  await page.getByRole("button", { name: "Odśwież stronę" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Kandydaci" })).toBeVisible();
 });

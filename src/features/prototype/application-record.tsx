@@ -4,6 +4,8 @@ import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
+import { ProjectEvidence } from "./project-evidence";
+import { ProjectAnswers } from "./project-step";
 import { stageLabels, type Application, type Stage } from "./model";
 
 type RecordEvent = { stage: Stage; at: string; note?: string };
@@ -24,7 +26,16 @@ export function ApplicationRecord({
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "cv"
+    | "score"
+    | "summary"
+    | "project"
+    | "projectEvidence"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -78,6 +89,29 @@ export function ApplicationRecord({
                 </>
               ),
             },
+            ...(application.project === undefined
+              ? []
+              : [
+                  {
+                    value: "project",
+                    label: "Mój projekt",
+                    content: (
+                      <>
+                        <h3>Projekt opisany przez kandydata</h3>
+                        {!candidate && (
+                          <p className="project-record-tag">
+                            <ProjectEvidence application={application} />
+                          </p>
+                        )}
+                        {application.project ? (
+                          <ProjectAnswers project={application.project} />
+                        ) : (
+                          candidate && <p>Sekcja została pominięta.</p>
+                        )}
+                      </>
+                    ),
+                  },
+                ]),
             {
               value: "cv",
               label: "CV",
