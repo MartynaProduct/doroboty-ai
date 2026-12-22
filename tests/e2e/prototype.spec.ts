@@ -1085,3 +1085,23 @@ test("employer filters the comparison, then invites and rejects from it", async 
   await expect(page.getByRole("heading", { name: "Anna Kowalska" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kandydat A" })).toHaveCount(0);
 });
+test("unexpected render error shows a recovery screen and keeps saved data", async ({ page }) => {
+  await choose(page, "Tomasz Zieliński");
+  await expect(page).toHaveURL(/#\/app\/oferty$/);
+  const saved = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
+  // The comparison sorts while rendering, so this breaks the page without a hook in product code.
+  await page.evaluate(() => {
+    String.prototype.localeCompare = () => {
+      throw new Error("Controlled test error");
+    };
+    window.location.hash = "/app/kandydaci/porownaj";
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "Coś poszło nie tak" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(saved);
+  await page.getByRole("button", { name: "Odśwież stronę" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Kandydaci" })).toBeVisible();
+});
