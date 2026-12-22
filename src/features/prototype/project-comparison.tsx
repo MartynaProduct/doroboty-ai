@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormSelect } from "@/components/ui/form-select";
+import { track } from "@/lib/analytics";
 import { MatchScore } from "./match-score";
 import { currentPerson, nextStages, stageLabels, type Application } from "./model";
 import { ProjectEvidence } from "./project-evidence";
@@ -43,6 +44,16 @@ export function ProjectComparison() {
     .sort((a, b) => a.events[0].at.localeCompare(b.events[0].at));
   const visible = applications.filter((x) => !specificOnly || x.projectEvidence === "specific");
 
+  const viewedJob = useRef<string | null>(null);
+  const jobId = job?.id;
+  const total = applications.length;
+  const withProject = applications.filter((x) => x.project).length;
+  useEffect(() => {
+    if (!jobId || viewedJob.current === jobId) return;
+    viewedJob.current = jobId;
+    track("comparison_viewed", { applications: total, with_project: withProject });
+  }, [jobId, total, withProject]);
+
   useLayoutEffect(() => {
     if (!focusAfter.current) return;
     table.current?.querySelector<HTMLElement>(`[data-status="${focusAfter.current}"]`)?.focus();
@@ -54,6 +65,11 @@ export function ProjectComparison() {
       ? run({ type: "invite", applicationId: application.id })
       : run({ type: "stage", applicationId: application.id, stage: "rejected", note: "" });
     if (!done) return;
+    track("candidate_stage_changed", {
+      stage: invite ? "interview_invited" : "rejected",
+      source: "comparison",
+      has_project: !!application.project,
+    });
     focusAfter.current = application.id;
     setAnnouncement(
       `${application.candidateName}: ${stageLabels[invite ? "interview_invited" : "rejected"]}.`,
@@ -85,7 +101,10 @@ export function ProjectComparison() {
             <label className="comparison-filter">
               <Checkbox
                 checked={specificOnly}
-                onCheckedChange={setSpecificOnly}
+                onCheckedChange={(checked) => {
+                  setSpecificOnly(checked);
+                  track("comparison_filter_changed", { specific_only: checked });
+                }}
                 aria-label="Pokaż tylko odpowiedzi z konkretem"
               />
               <span>Pokaż tylko odpowiedzi z konkretem</span>

@@ -1,0 +1,50 @@
+const recordRoutes: [RegExp, string][] = [
+  [/^\/oferty\/[^/]+$/, "/oferty/:slug"],
+  [/^\/firmy\/[^/]+$/, "/firmy/:slug"],
+  [/^\/aplikuj\/[^/]+$/, "/aplikuj/:slug"],
+  [/^\/app\/aplikacje\/[^/]+$/, "/app/aplikacje/:id"],
+  [/^\/app\/aplikacje\/[^/]+\/wyslano$/, "/app/aplikacje/:id/wyslano"],
+  [/^\/app\/oferty\/[^/]+$/, "/app/oferty/:id"],
+  [/^\/app\/kandydaci\/(?!porownaj$)[^/]+$/, "/app/kandydaci/:id"],
+];
+const staticRoutes = new Set([
+  "/",
+  "/oferty",
+  "/metodologia",
+  "/polityka-prywatnosci",
+  "/auth/sign-in",
+  "/app",
+  "/app/onboarding",
+  "/app/profil",
+  "/app/profil/podglad",
+  "/app/zapisane",
+  "/app/aplikacje",
+  "/app/oferty",
+  "/app/organizacja",
+  "/app/kandydaci",
+  "/app/kandydaci/porownaj",
+  "/app/case",
+  "/app/settings",
+]);
+
+/** Slugs can come from text typed by a visitor, so analytics only ever sees the route pattern. */
+export function routePattern(pathname: string) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (staticRoutes.has(path)) return path;
+  return recordRoutes.find(([pattern]) => pattern.test(path))?.[1] ?? "/unknown";
+}
+
+/** Sign-in, applying and the workspace show or collect personal content: no automatic click capture. */
+export function isPrivateRoute(pathname: string) {
+  return /^\/(app|aplikuj|auth)(\/|$)/.test(pathname);
+}
+
+/** Page address without query strings. The route pattern stands in for the real hash. */
+export function safePageUrl(value: string, route?: string) {
+  try {
+    const url = new URL(value);
+    return `${url.origin}${url.pathname}${route ? `#${route}` : ""}`;
+  } catch {
+    return "";
+  }
+}

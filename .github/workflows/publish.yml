@@ -28,6 +28,11 @@ jobs:
       - run: npm ci
       - run: npm exec playwright install --with-deps chromium
       - run: ./scripts/verify
+      # Checks above run without analytics. The published build gets the public PostHog project token.
+      - run: npm run build
+        env:
+          VITE_POSTHOG_PROJECT_TOKEN: phc_mijSxtjpGcBuSbk36jSYK4FnycA7zdEFcdfLgRHric7V
+          VITE_POSTHOG_HOST: https://eu.i.posthog.com
       - run: git rev-parse HEAD > dist/version.txt
       - uses: actions/upload-pages-artifact@v4
         with:
