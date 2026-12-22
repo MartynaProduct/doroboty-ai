@@ -33,7 +33,7 @@ describe("coherent browser scenario", () => {
     };
     expect(() => transition(s, input, time)).toThrow("Zatwierdź");
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
-    expect(s.applications).toHaveLength(1);
+    expect(s.applications).toHaveLength(initialState().applications.length);
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();
@@ -124,6 +124,50 @@ describe("coherent browser scenario", () => {
     const unknown = initialState();
     unknown.jobs[0].companyId = "missing";
     expect(stateSchema.safeParse(unknown).success).toBe(false);
+  });
+  it("keeps project answers, records a skipped step and accepts applications sent before it", () => {
+    const s = as(initialState(), "candidate-anna");
+    const project = { part: "Mine", worked: "+20%", improved: "Filter", confidential: true };
+    const input = {
+      type: "submit" as const,
+      jobId: s.jobs[0].id,
+      notes: "",
+      generated: "",
+      answer: "Approved application with sufficient context.",
+      consent: true,
+    };
+    expect(transition(s, { ...input, project }, time).applications.at(-1)?.project).toEqual(
+      project,
+    );
+    expect(
+      transition(s, { ...input, project: null }, time).applications.at(-1)?.project,
+    ).toBeNull();
+    expect(submitted().applications.at(-1)?.project).toBeUndefined();
+    expect(() => transition(s, { ...input, project: { ...project, worked: " " } }, time)).toThrow();
+    // New answers stay unlabelled until the team reviews them by hand.
+    expect(
+      transition(s, { ...input, project }, time).applications.at(-1)?.projectEvidence,
+    ).toBeUndefined();
+  });
+  it("invites in one action with a complete history and only for the owning company", () => {
+    const s = as(submitted(), "employer-brightlabs");
+    const invite = { type: "invite" as const, applicationId: "application-anna" };
+    const invited = transition(s, invite, time);
+    expect(invited.applications.at(-1)?.events.map((x) => x.stage)).toEqual([
+      "submitted",
+      "reviewed",
+      "interview_invited",
+    ]);
+    expect(() => transition(invited, invite, time)).toThrow("nie jest dostępna");
+    expect(() => transition(as(s, "employer-northstar"), invite, time)).toThrow();
+  });
+  it("ships eight comparable fictional candidates for one role", () => {
+    const s = initialState();
+    const job = s.jobs.find((x) => x.slug === "staff-ai-engineer")!;
+    const scenario = s.applications.filter((x) => x.jobId === job.id);
+    expect(scenario).toHaveLength(8);
+    expect(scenario.filter((x) => x.project === null)).toHaveLength(1);
+    expect(scenario.filter((x) => x.projectEvidence === "specific")).toHaveLength(4);
   });
   it("only publishes own-company jobs and keeps submitted job snapshots unchanged", () => {
     const state = as(submitted(), "employer-brightlabs");

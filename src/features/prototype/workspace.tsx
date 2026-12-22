@@ -10,6 +10,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
+import { CandidateViews } from "./project-comparison";
+import { emptyProject, projectQuestions, projectStarted } from "./project-questions";
+import { ApplySteps, ProjectAnswers, ProjectFields, type ApplyStep } from "./project-step";
 import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
@@ -31,10 +34,11 @@ export function PersonPicker() {
   const [params] = useSearchParams();
   const next = params.get("next");
   const audience = params.get("audience");
-  const people =
-    audience === "candidate" || audience === "employer"
-      ? state.people.filter((person) => person.role === audience)
-      : state.people;
+  const people = state.people.filter(
+    (person) =>
+      !person.scenarioOnly &&
+      ((audience !== "candidate" && audience !== "employer") || person.role === audience),
+  );
   const safeNext = next && /^\/(?!\/)/.test(next) && !next.startsWith("/auth") ? next : null;
   return (
     <section className="prototype-section max-w-4xl">
@@ -239,11 +243,15 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   const [answer, setAnswer] = useState(draft?.answer ?? "");
+  const [project, setProject] = useState(draft?.project ?? emptyProject);
+  const [projectAttempted, setProjectAttempted] = useState(false);
+  const [step, setStep] = useState<ApplyStep>(1);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<ApplyStep>(1);
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
   const answerInput = useRef<HTMLTextAreaElement>(null);
-  const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [confettiOrigin, setConfettiOrigin] = useState<ConfettiOrigin | null>(null);
@@ -253,6 +261,11 @@ export function ApplyPage() {
     const timeout = window.setTimeout(() => navigate("/app/aplikacje?wyslano=1"), delay);
     return () => window.clearTimeout(timeout);
   }, [submitted, navigate]);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    stepHeading.current?.focus();
+  }, [step]);
   const answerLength = answer.trim().length;
   const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
   const consentInvalid = attempted && !consent;
@@ -269,34 +282,86 @@ export function ApplyPage() {
         </Link>
       </section>
     );
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (submittedOnce.current) return;
+  function goTo(next: ApplyStep) {
+    setMessage("");
+    setStep(next);
+  }
+  /** CV, answer and consent are approved on the first step, so both send actions can rely on it. */
+  function firstStepReady() {
     setAttempted(true);
     if (answerLength < MIN_APPLICATION_ANSWER_LENGTH) {
       answerInput.current?.focus();
-      return;
+      return false;
     }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
-      return;
+      return false;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    return true;
+  }
+  function send(withProject: boolean) {
+    if (submittedOnce.current) return;
+    const button = document.activeElement;
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        answer,
+        project: withProject ? project : null,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const rect = sendButton.current?.getBoundingClientRect();
+        const rect = (button instanceof HTMLButtonElement ? button : null)?.getBoundingClientRect();
         if (rect)
           setConfettiOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       }
     }
   }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (submittedOnce.current) return;
+    if (step === 1) {
+      if (firstStepReady()) goTo(2);
+    } else if (step === 2) {
+      setProjectAttempted(true);
+      const missing = projectQuestions.find(({ field }) => !project[field].trim());
+      if (missing) document.getElementById(`project-${missing.field}`)?.focus();
+      else goTo(3);
+    } else send(true);
+  }
+  const saveDraft = (
+    <Button
+      type="button"
+      disabled={submitted}
+      variant="outline"
+      onClick={() => {
+        if (
+          run({
+            type: "draft",
+            jobId: job.id,
+            notes,
+            generated,
+            answer,
+            ...(projectStarted(project) ? { project } : {}),
+          })
+        )
+          setMessage("Szkic został zapisany.");
+      }}
+    >
+      Zapisz szkic
+    </Button>
+  );
   return (
     <section className="pp-container application-page">
       <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
       <header className="application-header">
         <h1>Aplikuj na ofertę</h1>
-        <p>Sprawdź ofertę i opowiedz, dlaczego pasujesz do tej roli.</p>
+        <p>Aplikuj na to stanowisko i opisz jeden projekt.</p>
       </header>
       <div className="application-layout">
         <ApplicationOfferPreview job={job} />
@@ -304,95 +369,138 @@ export function ApplyPage() {
           noValidate
           onSubmit={submit}
           className="record-sheet application-form"
-          aria-labelledby="application-form-title"
+          aria-label="Twoja aplikacja"
         >
-          <header className="application-form-intro">
-            <h2 id="application-form-title">Twoja aplikacja</h2>
-            <p>
-              Aplikujesz jako <strong>{person.name}</strong>.
-            </p>
-          </header>
-          <section className="application-form-section" aria-labelledby="application-cv-title">
-            <h3 id="application-cv-title">Twoje CV</h3>
-            <p className="application-help">Do aplikacji dołączymy CV z Twojego profilu.</p>
-            <CvAttachment
-              candidateId={person.id}
-              fallbackText={person.cv}
-              layout="row"
-              contextLabel="CV z Twojego profilu"
-            />
-          </section>
-          <section
-            className="application-form-section application-answer"
-            aria-label="Odpowiedź do aplikacji"
-          >
-            <Field label="Dlaczego pasujesz do tej roli?">
-              <Textarea
+          <ApplySteps current={step} disabled={submitted} onSelect={goTo} />
+          {step === 1 && (
+            <>
+              <header className="application-form-intro">
+                <h2 ref={stepHeading} tabIndex={-1}>
+                  Twoja aplikacja
+                </h2>
+                <p>
+                  Aplikujesz jako <strong>{person.name}</strong>.
+                </p>
+              </header>
+              <section className="application-form-section" aria-labelledby="application-cv-title">
+                <h3 id="application-cv-title">Twoje CV</h3>
+                <p className="application-help">Do aplikacji dołączymy CV z Twojego profilu.</p>
+                <CvAttachment
+                  candidateId={person.id}
+                  fallbackText={person.cv}
+                  layout="row"
+                  contextLabel="CV z Twojego profilu"
+                />
+              </section>
+              <section
+                className="application-form-section application-answer"
+                aria-label="Odpowiedź do aplikacji"
+              >
+                <Field label="Dlaczego pasujesz do tej roli?">
+                  <Textarea
+                    ref={answerInput}
+                    required
+                    minLength={MIN_APPLICATION_ANSWER_LENGTH}
+                    maxLength={12000}
+                    aria-invalid={answerInvalid || undefined}
+                    aria-describedby="application-answer-help"
+                    value={answer}
+                    onChange={(e) => {
+                      setAnswer(e.target.value);
+                      setConsent(false);
+                    }}
+                  />
+                </Field>
+                <p
+                  id="application-answer-help"
+                  role={answerInvalid ? "alert" : undefined}
+                  className={answerInvalid ? "error-message" : "text-sm text-muted-foreground"}
+                >
+                  {answerInvalid
+                    ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_APPLICATION_ANSWER_LENGTH} znaków (obecnie: ${answerLength}).`
+                    : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
+                </p>
+              </section>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <header className="application-form-intro">
+                <h2 ref={stepHeading} tabIndex={-1}>
+                  Opisz jeden projekt z wykorzystaniem AI, który zrobiłeś/-aś
+                </h2>
+                <p>
+                  Rekruter zobaczy go przed decyzją o rozmowie. Wystarczy kilka zdań w każdym polu.
+                </p>
+              </header>
+              <ProjectFields
+                project={project}
+                attempted={projectAttempted}
                 disabled={submitted}
-                ref={answerInput}
-                required
-                minLength={MIN_APPLICATION_ANSWER_LENGTH}
-                maxLength={12000}
-                aria-invalid={answerInvalid || undefined}
-                aria-describedby="application-answer-help"
-                value={answer}
-                onChange={(e) => {
-                  setAnswer(e.target.value);
-                  setConsent(false);
-                }}
+                onChange={setProject}
               />
-            </Field>
-            <p
-              id="application-answer-help"
-              role={answerInvalid ? "alert" : undefined}
-              className={answerInvalid ? "error-message" : "text-sm text-muted-foreground"}
-            >
-              {answerInvalid
-                ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_APPLICATION_ANSWER_LENGTH} znaków (obecnie: ${answerLength}).`
-                : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
-            </p>
-          </section>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <header className="application-form-intro">
+                <h2 ref={stepHeading} tabIndex={-1}>
+                  Sprawdź i wyślij
+                </h2>
+                <p>Tak rekruter zobaczy opis Twojego projektu. Dołączymy też CV i odpowiedź.</p>
+              </header>
+              <section className="application-form-section" aria-label="Podgląd projektu">
+                <ProjectAnswers project={project} />
+              </section>
+            </>
+          )}
           <div className="application-form-section application-submit">
-            <label className="application-consent">
-              <Checkbox
-                id="application-consent"
-                disabled={submitted}
-                checked={consent}
-                onCheckedChange={(v) => setConsent(v)}
-                aria-invalid={consentInvalid || undefined}
-                aria-describedby={consentInvalid ? "application-consent-error" : undefined}
-                aria-label="Zatwierdzam treść i przesłanie aplikacji"
-              />
-              <span>
-                Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV pracodawcy.
-              </span>
-            </label>
-            {consentInvalid && (
-              <p id="application-consent-error" className="error-message" role="alert">
-                Zatwierdź treść aplikacji i jej przesłanie pracodawcy.
-              </p>
+            {step === 1 && (
+              <>
+                <label className="application-consent">
+                  <Checkbox
+                    id="application-consent"
+                    checked={consent}
+                    onCheckedChange={(v) => setConsent(v)}
+                    aria-invalid={consentInvalid || undefined}
+                    aria-describedby={consentInvalid ? "application-consent-error" : undefined}
+                    aria-label="Zatwierdzam treść i przesłanie aplikacji"
+                  />
+                  <span>
+                    Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV
+                    pracodawcy.
+                  </span>
+                </label>
+                {consentInvalid && (
+                  <p id="application-consent-error" className="error-message" role="alert">
+                    Zatwierdź treść aplikacji i jej przesłanie pracodawcy.
+                  </p>
+                )}
+              </>
             )}
             <div className="application-actions">
-              <Button
-                ref={sendButton}
-                type="submit"
-                disabled={submitted}
-                className="application-send"
-              >
-                {submitted && <CheckCircle2 aria-hidden="true" />}
-                {submitted ? "Wysłano!" : "Wyślij aplikację"}
-              </Button>
-              <Button
-                type="button"
-                disabled={submitted}
-                variant="outline"
-                onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
-                    setMessage("Szkic został zapisany.");
-                }}
-              >
-                Zapisz szkic
-              </Button>
+              {step === 3 ? (
+                <Button type="submit" disabled={submitted} className="application-send">
+                  {submitted && <CheckCircle2 aria-hidden="true" />}
+                  {submitted ? "Wysłano!" : "Wyślij aplikację"}
+                </Button>
+              ) : (
+                !(step === 2 && submitted) && <Button type="submit">Dalej</Button>
+              )}
+              {step === 2 ? (
+                <Button
+                  type="button"
+                  variant={submitted ? "default" : "outline"}
+                  disabled={submitted}
+                  className={submitted ? "application-send" : undefined}
+                  onClick={() => send(false)}
+                >
+                  {submitted && <CheckCircle2 aria-hidden="true" />}
+                  {submitted ? "Wysłano!" : "Pomiń i wyślij aplikację"}
+                </Button>
+              ) : (
+                saveDraft
+              )}
             </div>
             <p
               role="status"
@@ -425,6 +533,7 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
   return (
     <>
       <PageTitle>{employer ? "Kandydaci" : "Moje aplikacje"}</PageTitle>
+      {employer && <CandidateViews />}
       {params.has("wyslano") && (
         <Notice>
           <CheckCircle2 className="inline size-5" /> Aplikacja została wysłana.

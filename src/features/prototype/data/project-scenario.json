@@ -1,0 +1,127 @@
+{
+  "jobSlug": "staff-ai-engineer",
+  "candidates": [
+    {
+      "id": "scenario-a",
+      "name": "Kandydat A",
+      "score": 83,
+      "summary": "Doświadczenie w rozwiązaniach AI dla branży prawniczej. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat A — AI Engineer\n2021–2026: rozwiązania AI dla branży prawniczej. Python, wyszukiwanie semantyczne, testy jakości.",
+      "answer": "Projektuję i rozwijam rozwiązania AI, które odpowiadają na realne potrzeby użytkowników. Łączę pracę z modelami językowymi z dbałością o jakość odpowiedzi.",
+      "at": "2026-11-03T09:00:00.000Z",
+      "project": {
+        "part": "Wyszukiwarka przepisów dla kancelarii. Moje: wyszukiwanie dokumentów i testy jakości odpowiedzi. Zespół: interfejs.",
+        "worked": "Używa 120 prawników. Trafność odpowiedzi w testach wzrosła z 61% do 84%.",
+        "improved": "Model mylił podobne przepisy. Pomógł filtr po dacie dokumentu.",
+        "confidential": false
+      },
+      "evidence": "specific"
+    },
+    {
+      "id": "scenario-b",
+      "name": "Kandydat B",
+      "score": 91,
+      "summary": "Doświadczenie w chatbotach i automatyzacji obsługi klienta. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat B — AI Engineer\n2019–2026: chatboty i automatyzacja obsługi klienta. Python, LangChain, bazy wektorowe, chmura.",
+      "answer": "Tworzę innowacyjne rozwiązania AI, które przynoszą wymierną wartość biznesową. Prowadzę projekty od pomysłu do wdrożenia i dbam o najwyższą jakość.",
+      "at": "2026-11-04T09:00:00.000Z",
+      "project": {
+        "part": "Chatbot dla klienta z branży usług. Odpowiedzialność za całość, od pomysłu do wdrożenia, w zespole 4 osób.",
+        "worked": "Klient był bardzo zadowolony i przedłużył projekt.",
+        "improved": "Drobne poprawki po uwagach klienta.",
+        "confidential": false
+      },
+      "evidence": "vague"
+    },
+    {
+      "id": "scenario-c",
+      "name": "Kandydat C",
+      "score": 78,
+      "summary": "Doświadczenie w projektowaniu asystentów rozmów. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat C — AI Engineer\n2020–2026: asystenci rozmów dla obsługi klienta. Projektowanie promptów, ocena jakości odpowiedzi.",
+      "answer": "Buduję asystentów AI, którzy wspierają zespoły obsługi. Stawiam na współpracę, jakość odpowiedzi i ciągłe doskonalenie rozwiązań.",
+      "at": "2026-11-05T09:00:00.000Z",
+      "project": {
+        "part": "Asystent obsługi klienta w sklepie internetowym. Moje: prompty i ocena wyników. Integracja: zewnętrzny dostawca.",
+        "worked": "Ok. 2000 rozmów miesięcznie, połowa bez przekazania do konsultanta.",
+        "improved": "Odpowiedzi były za długie. Pomogło skrócenie i przycisk „połącz z człowiekiem”.",
+        "confidential": false
+      },
+      "evidence": "specific"
+    },
+    {
+      "id": "scenario-d",
+      "name": "Kandydat D",
+      "score": 88,
+      "summary": "Doświadczenie w systemach opartych na modelach językowych. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat D — AI Engineer\n2018–2026: systemy oparte na modelach językowych. Python, bazy wektorowe, MLOps, chmura.",
+      "answer": "Specjalizuję się w nowoczesnych systemach AI i modelach językowych. Skutecznie łączę wiedzę techniczną z potrzebami biznesu.",
+      "at": "2026-11-06T09:00:00.000Z",
+      "project": null
+    },
+    {
+      "id": "scenario-e",
+      "name": "Kandydat E",
+      "score": 74,
+      "summary": "Doświadczenie w klasyfikacji tekstu i automatyzacji zgłoszeń. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat E — AI Engineer\n2021–2026: klasyfikacja tekstu i automatyzacja zgłoszeń. Python, zestawy testowe, analiza błędów.",
+      "answer": "Rozwijam modele, które porządkują pracę zespołów. Interesują mnie rozwiązania proste w utrzymaniu i dobrze przetestowane.",
+      "at": "2026-11-07T09:00:00.000Z",
+      "project": {
+        "part": "Automatyczne przypisywanie zgłoszeń do działów. Moje: klasyfikacja i zestaw testowy. Zespół: wdrożenie.",
+        "worked": "Błędne przypisania spadły o 59%, a czas do pierwszej odpowiedzi o 35%.",
+        "improved": "Rzadkie kategorie ginęły w danych. Pomogło ręczne oznaczenie dodatkowych przykładów.",
+        "confidential": true
+      },
+      "evidence": "specific"
+    },
+    {
+      "id": "scenario-f",
+      "name": "Kandydat F",
+      "score": 86,
+      "summary": "Doświadczenie w wdrożeniach AI w organizacjach. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat F — AI Engineer\n2019–2026: wdrożenia AI w organizacjach. Modele językowe, automatyzacja procesów, chmura.",
+      "answer": "Wykorzystuję potencjał sztucznej inteligencji, aby usprawniać procesy i wspierać rozwój organizacji. Stawiam na innowacje i najlepsze praktyki.",
+      "at": "2026-11-08T09:00:00.000Z",
+      "project": {
+        "part": "Nowoczesny asystent AI dla organizacji, zbudowany z użyciem najlepszych praktyk.",
+        "worked": "Rozwiązanie znacząco poprawiło efektywność zespołu.",
+        "improved": "Ciągła optymalizacja i iteracyjne podejście.",
+        "confidential": false
+      },
+      "evidence": "vague"
+    },
+    {
+      "id": "scenario-g",
+      "name": "Kandydat G",
+      "score": 69,
+      "summary": "Doświadczenie w budowaniu własnych narzędzi AI. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat G — AI Engineer\n2023–2026: programowanie i projekty własne z modelami językowymi. Python, wyszukiwanie, bazy danych.",
+      "answer": "Lubię budować małe narzędzia AI, z których ktoś naprawdę korzysta. Szybko sprawdzam pomysły i poprawiam je na podstawie uwag.",
+      "at": "2026-11-09T09:00:00.000Z",
+      "project": {
+        "part": "Wyszukiwarka notatek dla lokalnej społeczności, projekt po godzinach. Moje: całość, bez zespołu.",
+        "worked": "Korzysta 35 osób, ok. 200 zapytań tygodniowo.",
+        "improved": "Odpowiedź trwała 9 sekund. Po zmianie indeksu trwa 2 sekundy.",
+        "confidential": false
+      },
+      "evidence": "specific"
+    },
+    {
+      "id": "scenario-h",
+      "name": "Kandydat H",
+      "score": 80,
+      "summary": "Doświadczenie w integracji modeli z systemami sprzedażowymi. Podczas rozmowy warto doprecyzować zakres samodzielnej pracy.",
+      "cv": "Kandydat H — AI Engineer\n2020–2026: integracje systemów sprzedażowych i modeli językowych. TypeScript, Python, API.",
+      "answer": "Integruję rozwiązania AI z narzędziami, z których na co dzień korzystają zespoły sprzedaży. Dbam o stabilność i wygodę użytkowników.",
+      "at": "2026-11-10T09:00:00.000Z",
+      "project": {
+        "part": "Podsumowania rozmów w systemie sprzedażowym. Moje: połączenie modelu z systemem. Model wybrał zespół danych.",
+        "worked": "Handlowcy chętnie z tego korzystają.",
+        "improved": "Pojawiały się błędy przy długich notatkach. Pomógł podział na fragmenty.",
+        "confidential": false
+      },
+      "evidence": "vague"
+    }
+  ]
+}
