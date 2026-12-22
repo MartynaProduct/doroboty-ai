@@ -92,6 +92,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.project-record-tag {
+  margin-bottom: 18px;
+}
 .project-tag {
   display: inline-flex;
   align-items: center;
