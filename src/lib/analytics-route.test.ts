@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrivateRoute, routePattern, safePageUrl } from "./analytics-route";
+import { isPrivateRoute, routePattern, safeAttribute, safePageUrl } from "./analytics-route";
 
 describe("analytics routes", () => {
   it("replaces record identifiers with a pattern", () => {
@@ -17,6 +17,15 @@ describe("analytics routes", () => {
       expect(isPrivateRoute(path)).toBe(true);
     for (const path of ["/", "/oferty", "/oferty/app", "/metodologia"])
       expect(isPrivateRoute(path)).toBe(false);
+  });
+  it("hides personal attributes and record links in recordings", () => {
+    expect(safeAttribute("aria-label", "Odrzuć: Jan Kowalski")).toBe("***");
+    expect(safeAttribute("href", "#/oferty/tekst?query=sekret")).toBe("#/oferty/:slug");
+    expect(safeAttribute("href", "./assets/index.css")).toBe("./assets/index.css");
+    expect(safeAttribute("href", "https://example.test/?a=sekret#main")).toBe(
+      "https://example.test/#main",
+    );
+    expect(safeAttribute("class", "record-tab")).toBe("record-tab");
   });
   it("builds page addresses without query strings or the original hash", () => {
     const address = "https://example.test/app/?a=1#/oferty/sekret?q=sekret";

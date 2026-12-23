@@ -8,7 +8,8 @@ Measure how visitors use the published EX1 prototype. Requested by the product o
 
 - Page views and the candidate and employer steps of EX1 reach PostHog Cloud EU.
 - Autocapture records button and link clicks on public pages and navigation. It skips sign-in, applying, workspace content, fields and visitor-typed text.
-- No typed text, names, record IDs, cookies or session replay.
+- Session replay (requested 2026-12-23) hides private routes, visitor-changed offers and companies, person names, fields, labels and record links. Recordings are kept for 30 days.
+- No typed text, names, record IDs or cookies.
 - Without a token nothing is initialized or sent, so tests and participant copies stay offline.
 - The privacy page describes what is sent.
 

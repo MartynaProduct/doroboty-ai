@@ -68,7 +68,7 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal data-replay-block>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

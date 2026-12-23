@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   Menu,
@@ -17,7 +17,7 @@ import {
 import { BrandMark } from "@/features/public/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { isPrivateRoute } from "@/lib/analytics-route";
-import { currentPerson } from "./model";
+import { currentPerson, hasVisitorContent } from "./model";
 import { usePrototype } from "./store";
 import { cn } from "@/lib/utils";
 const navigation = [
@@ -71,6 +71,7 @@ export function Shell() {
   const { state, issue, error, clearError } = usePrototype();
   const person = currentPerson(state);
   const { pathname } = useLocation();
+  const visitorContent = useMemo(() => hasVisitorContent(state), [state]);
   const workspace = pathname.startsWith("/app") && person;
   const [menuAt, setMenuAt] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -109,6 +110,7 @@ export function Shell() {
       <div
         key={`${state.activePersonId}:${pathname}`}
         data-ph-no-autocapture={isPrivateRoute(pathname) || undefined}
+        data-replay-block={isPrivateRoute(pathname) || visitorContent || undefined}
       >
         <Outlet />
       </div>
@@ -154,7 +156,7 @@ export function Shell() {
               <BrandMark />
               DoRoboty.ai
             </Link>
-            <div className="workspace-label">
+            <div className="workspace-label" data-replay-block>
               <span className="workspace-avatar">{person.name[0]}</span>
               <div>
                 <strong>{person.name}</strong>
@@ -199,7 +201,7 @@ export function Shell() {
                     ? "Strefa pracodawcy"
                     : "Case study"}
               </span>
-              <Link to="/auth/sign-in" data-ph-no-autocapture>
+              <Link to="/auth/sign-in" data-ph-no-autocapture data-replay-block>
                 {person.name}
               </Link>
             </div>

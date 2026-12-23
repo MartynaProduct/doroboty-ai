@@ -133,8 +133,14 @@ export function PrivacyPage() {
           Europejskiej): otwierane widoki, wybraną rolę, kroki aplikacji, zmiany etapu kandydata i
           kliknięcia przycisków oraz linków, a także podstawowe dane techniczne, np. typ
           przeglądarki i urządzenia. Kliknięć nie zapisujemy automatycznie przy wyborze osoby, w
-          formularzu aplikacji ani w treści ekranów konta. Nie wysyłamy wpisanych treści ani imion i
-          nie nagrywamy ekranu. Analityka nie zapisuje plików cookie.
+          formularzu aplikacji ani w treści ekranów konta. Nie wysyłamy wpisanych treści ani imion.
+          Analityka nie zapisuje plików cookie.
+        </p>
+        <p>
+          Nagrywamy też przebieg wizyty: przejścia między widokami, ruch myszy, kliknięcia i
+          przewijanie. Wybór osoby, formularz aplikacji, treść ekranów konta oraz oferty i firmy
+          zmienione w tej przeglądarce są w nagraniu zasłonięte, a wpisywany tekst zastępują
+          gwiazdki. Nagrania służą do poprawiania prototypu i są usuwane po 30 dniach.
         </p>
         <p>
           Możesz usunąć zmiany przyciskiem „Resetuj scenariusz” w ustawieniach lub wyczyścić dane

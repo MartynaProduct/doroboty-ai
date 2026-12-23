@@ -1,6 +1,7 @@
+import "posthog-js/dist/posthog-recorder";
 import posthog from "posthog-js/dist/module.no-external";
 import type { Stage } from "@/features/prototype/model";
-import { routePattern, safePageUrl } from "./analytics-route";
+import { routePattern, safeAttribute, safePageUrl } from "./analytics-route";
 
 /** Every event and property that may leave the browser. Never add names or typed text here. */
 type Events = {
@@ -45,9 +46,23 @@ export function startAnalytics() {
     capture_dead_clicks: false,
     capture_performance: false,
     capture_exceptions: false,
-    disable_session_recording: true,
+    // Recording also needs the project setting. Blocked areas are replaced with an empty box.
+    disable_session_recording: false,
+    enable_recording_console_log: false,
+    session_recording: {
+      maskAllInputs: true,
+      blockSelector: "[data-replay-block]",
+      maskTextSelector: "[data-replay-mask]",
+      maskAttributeFn: safeAttribute,
+      recordHeaders: false,
+      recordBody: false,
+      maskCapturedNetworkRequestFn: (request) => {
+        if (request.name) request.name = safePageUrl(request.name, routePattern(lastPath ?? "/"));
+        return request;
+      },
+    },
     disable_surveys: true,
-    advanced_disable_flags: true,
+    advanced_disable_feature_flags: true,
     before_send: (event) => {
       if (!event) return event;
       // The SDK removes hashes, which would make every view of this hash-routed app look the same.

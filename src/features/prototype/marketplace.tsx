@@ -281,6 +281,7 @@ export function JobsPage() {
                 .map(([key, value]) => (
                   <button
                     data-ph-no-autocapture
+                    data-replay-mask
                     className="pp-filter-chip"
                     key={key}
                     aria-label={`Usuń filtr: ${value}`}
