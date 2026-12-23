@@ -39,6 +39,16 @@ export function isPrivateRoute(pathname: string) {
   return /^\/(app|aplikuj|auth)(\/|$)/.test(pathname);
 }
 
+const personalAttributes = new Set(["aria-label", "title", "alt", "value", "placeholder"]);
+
+/** Recordings keep attributes as well as text: hide labels and turn in-app links into patterns. */
+export function safeAttribute(name: string, value: string) {
+  if (personalAttributes.has(name)) return "***";
+  if (name === "href" && value.includes("#/"))
+    return `#${routePattern(value.split("#")[1].split("?")[0])}`;
+  return name === "href" ? value.replace(/\?[^#]*/, "") : value;
+}
+
 /** Page address without query strings. The route pattern stands in for the real hash. */
 export function safePageUrl(value: string, route?: string) {
   try {

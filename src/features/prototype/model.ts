@@ -246,6 +246,15 @@ export type Action =
   | { type: "publish"; job: z.infer<typeof jobSchema> }
   | { type: "company"; name: string; description: string };
 
+const preparedContent = JSON.stringify(
+  z
+    .object({ jobs: stateSchema.shape.jobs, companies: stateSchema.shape.companies })
+    .parse(marketplace),
+);
+/** True once a visitor has added or changed an offer or a company in this browser. */
+export function hasVisitorContent({ jobs, companies }: State) {
+  return JSON.stringify({ jobs, companies }) !== preparedContent;
+}
 export function initialState(): State {
   const state = stateSchema.parse({
     version: 1,
