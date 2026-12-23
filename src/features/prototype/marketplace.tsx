@@ -83,7 +83,7 @@ function LocalMap({ jobs }: { jobs: JobWithCompany[] }) {
         ) : (
           <p>Wybierz znacznik, aby zobaczyć ofertę.</p>
         )}
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-5 space-y-3" data-ph-no-autocapture>
           {jobs.map((x) => (
             <li key={x.id}>
               <Link className="text-[var(--gui-link)] underline" to={`/oferty/${x.slug}`}>
@@ -280,6 +280,7 @@ export function JobsPage() {
                 .filter(([k, v]) => k !== "page" && v)
                 .map(([key, value]) => (
                   <button
+                    data-ph-no-autocapture
                     className="pp-filter-chip"
                     key={key}
                     aria-label={`Usuń filtr: ${value}`}
@@ -364,7 +365,11 @@ export function JobPage() {
           <div className="pp-offer-identity">
             <CompanyLogo company={job.company} />
             <div>
-              <Link className="pp-offer-company-link" to={`/firmy/${job.company.slug}`}>
+              <Link
+                data-ph-no-autocapture
+                className="pp-offer-company-link"
+                to={`/firmy/${job.company.slug}`}
+              >
                 {job.company.name}
                 <ArrowUpRight className="pp-icon" />
               </Link>
@@ -455,7 +460,7 @@ export function JobPage() {
             <Link to={{ pathname: `/oferty/${job.slug}`, hash: "#role" }}>O roli</Link>
             <Link to={{ pathname: `/oferty/${job.slug}`, hash: "#employer" }}>O firmie</Link>
           </nav>
-          <div className="pp-offer-reading">
+          <div className="pp-offer-reading" data-ph-no-autocapture>
             <section id="role" tabIndex={-1} className="pp-offer-section">
               <h2>O roli</h2>
               <JobDescription description={job.description} />

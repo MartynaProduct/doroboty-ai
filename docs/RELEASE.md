@@ -26,6 +26,7 @@ Use a private browser window, so an earlier local save does not hide a problem.
 - [ ] Reloading the page keeps the sent application.
 - [ ] Tomasz Zieliński sees **Porównaj projekty** with the prepared candidates and can invite one.
 - [ ] A prepared CV opens.
+- [ ] PostHog → Activity shows the visit with `app_env` = `production` (turn off ad blockers for this check).
 - [ ] The home page and the comparison are usable on a phone.
 
 Roll back if the address does not open, a page is blank, the error screen appears, or an application cannot be sent or compared. Fix smaller defects in a new version.

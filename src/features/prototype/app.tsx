@@ -1,4 +1,6 @@
-import { HashRouter, Routes, Route, Navigate } from "react-router";
+import { useEffect } from "react";
+import { HashRouter, Routes, Route, Navigate, useLocation } from "react-router";
+import { trackPage } from "@/lib/analytics";
 import { PrototypeProvider } from "./store";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
@@ -18,6 +20,11 @@ import { EmployerJobs, EmployerJobEditor, CompanyEditor } from "./employer";
 import { ProjectComparison } from "./project-comparison";
 import { SettingsPage, PrivacyPage } from "./settings";
 import { CasePage } from "./case";
+function PageTracking() {
+  const { pathname } = useLocation();
+  useEffect(() => trackPage(pathname), [pathname]);
+  return null;
+}
 function AppRoutes() {
   return (
     <Routes>
@@ -160,6 +167,7 @@ export function App() {
   return (
     <PrototypeProvider>
       <HashRouter>
+        <PageTracking />
         <AppRoutes />
       </HashRouter>
     </PrototypeProvider>

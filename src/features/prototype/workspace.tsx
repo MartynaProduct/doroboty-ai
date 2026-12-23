@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
+import { track } from "@/lib/analytics";
 import { usePrototype } from "./store";
 import { CandidateViews } from "./project-comparison";
 import { emptyProject, projectQuestions, projectStarted } from "./project-questions";
@@ -54,7 +55,8 @@ export function PersonPicker() {
             <Button
               variant="outline"
               onClick={() => {
-                run({ type: "select_person", id: person.id });
+                if (run({ type: "select_person", id: person.id }))
+                  track("person_selected", { role: person.role });
                 navigate(
                   person.role === "candidate"
                     ? (safeNext ?? "/app")
@@ -266,6 +268,14 @@ export function ApplyPage() {
     shownStep.current = step;
     stepHeading.current?.focus();
   }, [step]);
+  const startTracked = useRef(false);
+  const canApply =
+    !!job && !state.applications.some((x) => x.jobId === job.id && x.candidateId === person.id);
+  useEffect(() => {
+    if (!canApply || startTracked.current) return;
+    startTracked.current = true;
+    track("application_started", {});
+  }, [canApply]);
   const answerLength = answer.trim().length;
   const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
   const consentInvalid = attempted && !consent;
@@ -314,6 +324,7 @@ export function ApplyPage() {
       })
     ) {
       submittedOnce.current = true;
+      track("application_submitted", { project_included: withProject });
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const rect = (button instanceof HTMLButtonElement ? button : null)?.getBoundingClientRect();
@@ -326,12 +337,18 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     if (step === 1) {
-      if (firstStepReady()) goTo(2);
+      if (firstStepReady()) {
+        goTo(2);
+        track("project_step_viewed", {});
+      }
     } else if (step === 2) {
       setProjectAttempted(true);
       const missing = projectQuestions.find(({ field }) => !project[field].trim());
       if (missing) document.getElementById(`project-${missing.field}`)?.focus();
-      else goTo(3);
+      else {
+        goTo(3);
+        track("project_step_completed", { confidential: project.confidential });
+      }
     } else send(true);
   }
   const saveDraft = (
